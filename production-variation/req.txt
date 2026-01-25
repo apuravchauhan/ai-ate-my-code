@@ -1,0 +1,58 @@
+OBJECTIVE
+Build a Realtime WebSocket proxy for OpenAI Realtime API with conversation persistence across same sessions
+
+
+CODING STYLE AND DESIGN PATTERNS:
+1. Read the full "base-template" folder to understand how to code and what design patterns to follow.
+2. Read the full "base-template/Coding-Guide.md" and understand it  
+
+DOMAIN/ DEPENDENCY KNOWLEDGE:
+1. THe project needs OpenAi Realtime specs. Any code/spec should be refered from the implementation inside "oai-ws".
+2. If something is not found in "oai-ws", ask me before implementing.
+
+CORE NEW CLASSES: 
+1. WebSocketServer [WS]- Class that inits node WS server with lifecyle hooks defined like onMessage, handleuprade, disconnect etc.
+2. Orchestrator [O]- Class that acts as a brige to connect client ws with openai websocket and enable the to and fro flow of messages.
+3. IVoiceConnection/VoiceConnectionOpenAI [IV]- interface and implementation class that initializes OpenAi Realtime websocket connection 
+bridges its ws callbacks back to Orchestrator.
+4. IWSCallBackHandler [IW]- with callback methods like onConnect, onMessage, OnDisconnect etc
+5. ICon..Service+ICon..Repos [IC] - Logic to save the conversation in DB
+6. ICon..ProcessingService/Con..Proc..OpenAI [IPC]- impl to extract/transform conversation from events
+
+CORE WORKFLOW:
+A: CONNECTION FLOW
+1. new [WS]([IC]) is created and ws connection request with session id in query arrives in handleUpgrade method of [WS].
+2. new [O](clientws,[IC],sessionID) and a reference to current client ws and [O] is maintained
+4. on new [O] constrcutor, a new [IV](this:[IW]) inside which openai ws conn happens and callbacks bridged with [IW]
+
+B: MESSAGE FLOW
+1. When msg comes in [WS], it gets the reference of [O] for this conn and calls its [O].receiveMsg(mg) which internally 
+passes it to its held [IV] reference receive method which internally pushes it to [IV-openai] ws connection
+2.When a msg arrives at [IV-oai impl] it bridges it to [IW] ref.send which is implmn inside [O] which is also of type [IW] which 
+then pushes it to clientws ref it holds
+3. Before passing the payload to clientws, [O] checks if event type is "response.output_audio_transcript.done" OR "conversation.item.input_audio_transcription.completed"
+and only then it will extract the messages.
+
+C: CONVERSATION SAVE FLOW
+Since its a realtime ws proxy, we will defer all extreaction/processing of events to worker
+1. For the 2 conv event types, [O] will buffer 5 events : convBuffer = [5]
+2. ONce buffer is full, it calls [IC] service saveConv(sessionId,buffer). [IC] has a reference of [WorkerService] to push this buffer to Worker.
+3. Follow Worker communication pattern avaulable in "base-template"
+4. WorkProcessingService processes the queue message and calls [IPC] saveConv method which reads events buffer
+and generates a conv string like user:hello\nagent:hi.... and called repo to insert in table conversations with sessionid and curr time
+5. Repo has readConv(sessionId) which returns all conv string appended in order for last 30minutes
+6. flushing is also handled in destroy, disconnect via [O]
+
+D: CONVERSATION READ FLOW
+1. OUT of scope of this session
+
+CORE DB TABLES:
+1. conversations table with id - int autoincrement, sessionid - string (50), conv - text,timestamp
+
+CORE TESTCASES:
+1. SEND_AUDIO_RECEIVE_RESPONSE - send test audio like "oai-ws" project via [WS] and receive mesages via [WS]
+2. SAVE_CONV_LOG - should save conv log for test audio in DB for session
+
+DELIVERABLE:
+1. Share a condensed plan in bullet points sharing your understanding.
+2. Once the plan is approved, use multiple parallel agents to code this new app named "resumable-realtime-app"

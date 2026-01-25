@@ -1,0 +1,31 @@
+{
+  "name": "resumable-session-app",
+  "version": "1.0.0",
+  "description": "WebSocket server for resumable OpenAI Realtime API sessions",
+  "type": "module",
+  "main": "dist/scripts/start-server.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/scripts/start-server.ts",
+    "migrate": "tsx src/scripts/migrate-script.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "keywords": ["websocket", "openai", "realtime", "resumable-sessions"],
+  "author": "Apurav Chauhan",
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.18.0",
+    "kysely": "^0.27.3",
+    "better-sqlite3": "^11.0.0",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.16",
+    "@types/ws": "^8.5.10",
+    "@types/better-sqlite3": "^7.6.9",
+    "typescript": "^5.3.3",
+    "tsx": "^4.7.1",
+    "vitest": "^1.2.2"
+  }
+}

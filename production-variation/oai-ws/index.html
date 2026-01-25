@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenAI Realtime API Test</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #1a1a1a;
+      color: #e0e0e0;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      color: #10a37f;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 30px;
+    }
+
+    button {
+      padding: 12px 24px;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-weight: 600;
+    }
+
+    #connectBtn {
+      background: #10a37f;
+      color: white;
+    }
+
+    #connectBtn:hover {
+      background: #0d8c6a;
+    }
+
+    #connectBtn.connected {
+      background: #ef4444;
+    }
+
+    #connectBtn.connected:hover {
+      background: #dc2626;
+    }
+
+    #connectBtn:disabled {
+      background: #555;
+      cursor: not-allowed;
+    }
+
+    .status {
+      text-align: center;
+      padding: 10px;
+      margin-bottom: 20px;
+      border-radius: 6px;
+      font-weight: 500;
+    }
+
+    .status.disconnected {
+      background: #374151;
+      color: #9ca3af;
+    }
+
+    .status.connected {
+      background: #065f46;
+      color: #10b981;
+    }
+
+    .status.speaking {
+      background: #7c2d12;
+      color: #fb923c;
+    }
+
+    .conversation-log {
+      background: #2a2a2a;
+      border-radius: 8px;
+      padding: 20px;
+      min-height: 400px;
+      max-height: 600px;
+      overflow-y: auto;
+      margin-bottom: 20px;
+    }
+
+    .conversation-log h2 {
+      margin-bottom: 15px;
+      color: #10a37f;
+      font-size: 18px;
+    }
+
+    .log-entry {
+      margin-bottom: 15px;
+      padding: 12px;
+      border-radius: 6px;
+      line-height: 1.5;
+    }
+
+    .log-entry.user {
+      background: #1e3a5f;
+      border-left: 4px solid #3b82f6;
+    }
+
+    .log-entry.agent {
+      background: #1e3a2f;
+      border-left: 4px solid #10a37f;
+    }
+
+    .log-entry .role {
+      font-weight: bold;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .log-entry.user .role {
+      color: #60a5fa;
+    }
+
+    .log-entry.agent .role {
+      color: #34d399;
+    }
+
+    .info {
+      background: #374151;
+      padding: 15px;
+      border-radius: 6px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .info strong {
+      color: #10a37f;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #1a1a1a;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #4a4a4a;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #5a5a5a;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>OpenAI Realtime API Test Client</h1>
+
+    <div class="controls">
+      <button id="connectBtn">Connect</button>
+    </div>
+
+    <div class="status disconnected" id="status">
+      Disconnected
+    </div>
+
+    <div class="conversation-log">
+      <h2>Conversation Log</h2>
+      <div id="logEntries"></div>
+    </div>
+
+    <div class="info">
+      <strong>Instructions:</strong><br>
+      1. Click "Connect" to start a session with OpenAI<br>
+      2. Allow microphone access when prompted<br>
+      3. Start speaking - the AI will respond automatically<br>
+      4. Conversation will be logged in real-time above
+    </div>
+  </div>
+
+  <audio id="audioPlayer" autoplay></audio>
+
+  <script>
+    let ws = null;
+    let audioContext = null;
+    let mediaStream = null;
+    let processor = null;
+    let isConnected = false;
+
+    const connectBtn = document.getElementById('connectBtn');
+    const status = document.getElementById('status');
+    const logEntries = document.getElementById('logEntries');
+    const audioPlayer = document.getElementById('audioPlayer');
+
+    connectBtn.addEventListener('click', () => {
+      if (isConnected) {
+        disconnect();
+      } else {
+        connect();
+      }
+    });
+
+    async function connect() {
+      try {
+        // Request microphone access
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+        // Create audio context
+        audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+
+        // Connect to WebSocket server
+        ws = new WebSocket(`ws://${window.location.host}`);
+
+        ws.onopen = () => {
+          console.log('Connected to server');
+          isConnected = true;
+          connectBtn.textContent = 'Disconnect';
+          connectBtn.classList.add('connected');
+          updateStatus('connected', 'Connected - Ready to speak');
+
+          // Start audio processing
+          startAudioProcessing();
+        };
+
+        ws.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+
+          // Handle conversation log updates
+          if (data.type === 'conversation.log') {
+            addLogEntry(data.role, data.text);
+          }
+
+          // Handle audio output (docs: realtime-docs-managing-conv.txt:289)
+          // NOTE: Disabled audio playback - delta chunks cause glitchy overlapping audio
+          // You can see transcripts instead
+          // if (data.type === 'response.output_audio.delta' && data.delta) {
+          //   playAudioChunk(data.delta);
+          // }
+
+          // Handle speech detection
+          if (data.type === 'input_audio_buffer.speech_started') {
+            updateStatus('speaking', 'You are speaking...');
+          }
+
+          if (data.type === 'input_audio_buffer.speech_stopped') {
+            updateStatus('connected', 'Processing...');
+          }
+
+          if (data.type === 'response.done') {
+            updateStatus('connected', 'Connected - Ready to speak');
+          }
+        };
+
+        ws.onerror = (error) => {
+          console.error('WebSocket error:', error);
+          updateStatus('disconnected', 'Error connecting');
+        };
+
+        ws.onclose = () => {
+          console.log('Disconnected from server');
+          disconnect();
+        };
+
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Failed to access microphone. Please grant permission and try again.');
+        updateStatus('disconnected', 'Connection failed');
+      }
+    }
+
+    function disconnect() {
+      if (ws) {
+        ws.close();
+        ws = null;
+      }
+
+      if (processor) {
+        processor.disconnect();
+        processor = null;
+      }
+
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+
+      if (audioContext) {
+        audioContext.close();
+        audioContext = null;
+      }
+
+      isConnected = false;
+      connectBtn.textContent = 'Connect';
+      connectBtn.classList.remove('connected');
+      updateStatus('disconnected', 'Disconnected');
+    }
+
+    function startAudioProcessing() {
+      const source = audioContext.createMediaStreamSource(mediaStream);
+      processor = audioContext.createScriptProcessor(4096, 1, 1);
+
+      processor.onaudioprocess = (e) => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          const inputData = e.inputBuffer.getChannelData(0);
+          const pcm16 = floatTo16BitPCM(inputData);
+          const base64Audio = arrayBufferToBase64(pcm16);
+
+          ws.send(JSON.stringify({
+            type: 'input_audio_buffer.append',
+            audio: base64Audio
+          }));
+        }
+      };
+
+      source.connect(processor);
+      processor.connect(audioContext.destination);
+    }
+
+    function floatTo16BitPCM(float32Array) {
+      const buffer = new ArrayBuffer(float32Array.length * 2);
+      const view = new DataView(buffer);
+      let offset = 0;
+      for (let i = 0; i < float32Array.length; i++, offset += 2) {
+        const s = Math.max(-1, Math.min(1, float32Array[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      }
+      return buffer;
+    }
+
+    function arrayBufferToBase64(buffer) {
+      let binary = '';
+      const bytes = new Uint8Array(buffer);
+      const len = bytes.byteLength;
+      for (let i = 0; i < len; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return window.btoa(binary);
+    }
+
+    function playAudioChunk(base64Audio) {
+      // Decode and play audio
+      const binaryString = window.atob(base64Audio);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+
+      // Create audio buffer and play
+      const audioBuffer = audioContext.createBuffer(1, bytes.length / 2, 24000);
+      const channelData = audioBuffer.getChannelData(0);
+
+      for (let i = 0; i < channelData.length; i++) {
+        const int16 = (bytes[i * 2 + 1] << 8) | bytes[i * 2];
+        channelData[i] = int16 / (int16 < 0 ? 0x8000 : 0x7FFF);
+      }
+
+      const source = audioContext.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(audioContext.destination);
+      source.start();
+    }
+
+    function updateStatus(type, message) {
+      status.className = `status ${type}`;
+      status.textContent = message;
+    }
+
+    function addLogEntry(role, text) {
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${role}`;
+      entry.innerHTML = `
+        <div class="role">${role}</div>
+        <div class="text">${text}</div>
+      `;
+      logEntries.appendChild(entry);
+      logEntries.scrollTop = logEntries.scrollHeight;
+    }
+  </script>
+</body>
+</html>

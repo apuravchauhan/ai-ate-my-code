@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resumable Session Test Client</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+            margin-right: 10px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 6px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(245, 87, 108, 0.4);
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 10px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .status-indicator.disconnected {
+            background: #dc3545;
+        }
+
+        .status-indicator.connected {
+            background: #28a745;
+        }
+
+        .status-indicator.connecting {
+            background: #ffc107;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-text {
+            font-size: 14px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .audio-visualizer {
+            height: 60px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+        }
+
+        .audio-bar {
+            width: 4px;
+            background: linear-gradient(to top, #667eea, #764ba2);
+            border-radius: 2px;
+            transition: height 0.1s ease;
+        }
+
+        .log-container {
+            background: #1e1e1e;
+            border-radius: 8px;
+            padding: 16px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+
+        .log-timestamp {
+            color: #888;
+            margin-right: 8px;
+        }
+
+        .log-type {
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+
+        .log-type.send {
+            background: #4a90e2;
+            color: white;
+        }
+
+        .log-type.receive {
+            background: #7ed321;
+            color: white;
+        }
+
+        .log-type.system {
+            background: #f5a623;
+            color: white;
+        }
+
+        .log-type.error {
+            background: #d0021b;
+            color: white;
+        }
+
+        .log-message {
+            color: #d4d4d4;
+            word-break: break-word;
+        }
+
+        .controls-info {
+            background: #e7f3ff;
+            border-left: 4px solid #2196f3;
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #1976d2;
+            margin-bottom: 20px;
+        }
+
+        .footer {
+            background: #f8f9fa;
+            padding: 15px 30px;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Resumable Session Test Client</h1>
+            <p>WebSocket Voice Interface for OpenAI Realtime API</p>
+        </div>
+
+        <div class="content">
+            <!-- Session Configuration -->
+            <div class="section">
+                <div class="section-title">Session Configuration</div>
+                <div class="input-group">
+                    <label for="sessionId">Session ID</label>
+                    <input type="text" id="sessionId" placeholder="Enter session ID or leave empty for new session" value="">
+                </div>
+                <div class="input-group">
+                    <label for="serverUrl">Server URL</label>
+                    <input type="text" id="serverUrl" value="ws://localhost:8080">
+                </div>
+            </div>
+
+            <!-- Connection Controls -->
+            <div class="section">
+                <div class="section-title">Connection</div>
+                <div class="status-bar">
+                    <div class="status-indicator disconnected" id="statusIndicator"></div>
+                    <div class="status-text" id="statusText">Disconnected</div>
+                </div>
+                <div class="button-group">
+                    <button class="btn-primary" id="startBtn">
+                        <span>▶</span> Start Session
+                    </button>
+                    <button class="btn-danger" id="stopBtn" disabled>
+                        <span>■</span> Stop Session
+                    </button>
+                </div>
+                <div class="controls-info">
+                    Click "Start Session" to connect. The app will request microphone access and enable voice communication with OpenAI Realtime API through the server.
+                </div>
+            </div>
+
+            <!-- Audio Visualizer -->
+            <div class="section">
+                <div class="section-title">Audio Level</div>
+                <div class="audio-visualizer" id="audioVisualizer">
+                    <div class="audio-bar" style="height: 5px;"></div>
+                    <div class="audio-bar" style="height: 5px;"></div>
+                    <div class="audio-bar" style="height: 5px;"></div>
+                    <div class="audio-bar" style="height: 5px;"></div>
+                    <div class="audio-bar" style="height: 5px;"></div>
+                    <div class="audio-bar" style="height: 5px;"></div>
+                    <div class="audio-bar" style="height: 5px;"></div>
+                    <div class="audio-bar" style="height: 5px;"></div>
+                    <div class="audio-bar" style="height: 5px;"></div>
+                    <div class="audio-bar" style="height: 5px;"></div>
+                </div>
+            </div>
+
+            <!-- Message Log -->
+            <div class="section">
+                <div class="section-title">Message Log</div>
+                <div class="log-container" id="logContainer">
+                    <div class="log-entry">
+                        <span class="log-timestamp">[--:--:--]</span>
+                        <span class="log-type system">SYSTEM</span>
+                        <span class="log-message">Ready to connect...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            OpenAI Realtime API Test Client | Web Audio API | WebSocket
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let websocket = null;
+        let audioContext = null;
+        let mediaStream = null;
+        let audioWorkletNode = null;
+        let analyserNode = null;
+        let audioQueue = [];
+        let isPlaying = false;
+
+        // DOM elements
+        const sessionIdInput = document.getElementById('sessionId');
+        const serverUrlInput = document.getElementById('serverUrl');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusText = document.getElementById('statusText');
+        const logContainer = document.getElementById('logContainer');
+        const audioVisualizer = document.getElementById('audioVisualizer');
+
+        // Generate a random session ID if none is provided
+        function generateSessionId() {
+            return 'session_' + Math.random().toString(36).substring(2, 15);
+        }
+
+        // Logging functions
+        function log(type, message, data = null) {
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+
+            let displayMessage = message;
+            if (data) {
+                displayMessage += ': ' + JSON.stringify(data, null, 2);
+            }
+
+            entry.innerHTML = `
+                <span class="log-timestamp">[${timestamp}]</span>
+                <span class="log-type ${type.toLowerCase()}">${type.toUpperCase()}</span>
+                <span class="log-message">${escapeHtml(displayMessage)}</span>
+            `;
+
+            logContainer.appendChild(entry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Update status
+        function updateStatus(status) {
+            statusIndicator.className = 'status-indicator ' + status;
+            switch(status) {
+                case 'connected':
+                    statusText.textContent = 'Connected';
+                    break;
+                case 'connecting':
+                    statusText.textContent = 'Connecting...';
+                    break;
+                case 'disconnected':
+                    statusText.textContent = 'Disconnected';
+                    break;
+            }
+        }
+
+        // Audio visualization
+        function updateAudioVisualization() {
+            if (!analyserNode) return;
+
+            const dataArray = new Uint8Array(analyserNode.frequencyBinCount);
+            analyserNode.getByteFrequencyData(dataArray);
+
+            const bars = audioVisualizer.querySelectorAll('.audio-bar');
+            const step = Math.floor(dataArray.length / bars.length);
+
+            bars.forEach((bar, index) => {
+                const value = dataArray[index * step];
+                const height = Math.max(5, (value / 255) * 40);
+                bar.style.height = height + 'px';
+            });
+
+            if (websocket && websocket.readyState === WebSocket.OPEN) {
+                requestAnimationFrame(updateAudioVisualization);
+            }
+        }
+
+        // Initialize Audio Context
+        async function initializeAudioContext() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)({
+                    sampleRate: 24000
+                });
+                log('system', 'Audio context initialized', { sampleRate: audioContext.sampleRate });
+                return true;
+            } catch (error) {
+                log('error', 'Failed to initialize audio context', error.message);
+                return false;
+            }
+        }
+
+        // Request microphone access and setup audio capture
+        async function setupAudioCapture() {
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        channelCount: 1,
+                        sampleRate: 24000,
+                        echoCancellation: true,
+                        noiseSuppression: true
+                    }
+                });
+
+                log('system', 'Microphone access granted');
+
+                // Create analyser for visualization
+                analyserNode = audioContext.createAnalyser();
+                analyserNode.fftSize = 256;
+
+                const source = audioContext.createMediaStreamSource(mediaStream);
+                source.connect(analyserNode);
+
+                // Create a script processor for capturing audio
+                const bufferSize = 4096;
+                const processor = audioContext.createScriptProcessor(bufferSize, 1, 1);
+
+                processor.onaudioprocess = (e) => {
+                    if (websocket && websocket.readyState === WebSocket.OPEN) {
+                        const inputData = e.inputBuffer.getChannelData(0);
+                        const pcm16 = convertFloat32ToPCM16(inputData);
+                        const base64Audio = arrayBufferToBase64(pcm16);
+
+                        // Send audio to server
+                        const message = {
+                            type: 'input_audio_buffer.append',
+                            audio: base64Audio
+                        };
+                        websocket.send(JSON.stringify(message));
+                    }
+                };
+
+                source.connect(processor);
+                processor.connect(audioContext.destination);
+
+                updateAudioVisualization();
+
+                return true;
+            } catch (error) {
+                log('error', 'Failed to setup audio capture', error.message);
+                return false;
+            }
+        }
+
+        // Convert Float32Array to PCM16
+        function convertFloat32ToPCM16(float32Array) {
+            const pcm16 = new Int16Array(float32Array.length);
+            for (let i = 0; i < float32Array.length; i++) {
+                const s = Math.max(-1, Math.min(1, float32Array[i]));
+                pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+            }
+            return pcm16.buffer;
+        }
+
+        // Convert ArrayBuffer to Base64
+        function arrayBufferToBase64(buffer) {
+            let binary = '';
+            const bytes = new Uint8Array(buffer);
+            for (let i = 0; i < bytes.byteLength; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary);
+        }
+
+        // Convert Base64 to ArrayBuffer
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const bytes = new Uint8Array(binaryString.length);
+            for (let i = 0; i < binaryString.length; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        // Play audio from server
+        async function playAudio(base64Audio) {
+            try {
+                const arrayBuffer = base64ToArrayBuffer(base64Audio);
+                const int16Array = new Int16Array(arrayBuffer);
+
+                // Convert PCM16 to Float32
+                const float32Array = new Float32Array(int16Array.length);
+                for (let i = 0; i < int16Array.length; i++) {
+                    float32Array[i] = int16Array[i] / (int16Array[i] < 0 ? 0x8000 : 0x7FFF);
+                }
+
+                // Create audio buffer
+                const audioBuffer = audioContext.createBuffer(1, float32Array.length, 24000);
+                audioBuffer.getChannelData(0).set(float32Array);
+
+                // Queue audio for playback
+                audioQueue.push(audioBuffer);
+
+                if (!isPlaying) {
+                    playNextAudio();
+                }
+            } catch (error) {
+                log('error', 'Failed to play audio', error.message);
+            }
+        }
+
+        // Play next audio in queue
+        function playNextAudio() {
+            if (audioQueue.length === 0) {
+                isPlaying = false;
+                return;
+            }
+
+            isPlaying = true;
+            const audioBuffer = audioQueue.shift();
+            const source = audioContext.createBufferSource();
+            source.buffer = audioBuffer;
+            source.connect(audioContext.destination);
+
+            source.onended = () => {
+                playNextAudio();
+            };
+
+            source.start();
+        }
+
+        // WebSocket connection
+        async function startSession() {
+            try {
+                // Get session ID
+                let sessionId = sessionIdInput.value.trim();
+                if (!sessionId) {
+                    sessionId = generateSessionId();
+                    sessionIdInput.value = sessionId;
+                    log('system', 'Generated new session ID', sessionId);
+                }
+
+                // Initialize audio
+                if (!audioContext) {
+                    const audioInitialized = await initializeAudioContext();
+                    if (!audioInitialized) return;
+                }
+
+                // Setup microphone
+                const audioCaptureSetup = await setupAudioCapture();
+                if (!audioCaptureSetup) return;
+
+                // Connect to WebSocket
+                const serverUrl = serverUrlInput.value.trim();
+                const wsUrl = `${serverUrl}?sessionId=${encodeURIComponent(sessionId)}`;
+
+                updateStatus('connecting');
+                log('system', 'Connecting to server', wsUrl);
+
+                websocket = new WebSocket(wsUrl);
+
+                websocket.onopen = () => {
+                    updateStatus('connected');
+                    log('system', 'WebSocket connected');
+                    startBtn.disabled = true;
+                    stopBtn.disabled = false;
+
+                    // Send session configuration
+                    const sessionConfig = {
+                        type: 'session.update',
+                        session: {
+                            modalities: ['text', 'audio'],
+                            instructions: 'You are a helpful assistant. Be concise and friendly.',
+                            voice: 'alloy',
+                            input_audio_format: 'pcm16',
+                            output_audio_format: 'pcm16',
+                            input_audio_transcription: {
+                                model: 'whisper-1'
+                            },
+                            turn_detection: {
+                                type: 'server_vad',
+                                threshold: 0.5,
+                                prefix_padding_ms: 300,
+                                silence_duration_ms: 500
+                            },
+                            temperature: 0.8
+                        }
+                    };
+
+                    websocket.send(JSON.stringify(sessionConfig));
+                    log('send', 'Session configuration sent', sessionConfig);
+                };
+
+                websocket.onmessage = (event) => {
+                    try {
+                        const message = JSON.parse(event.data);
+
+                        // Log received message (truncate audio data for readability)
+                        const logMessage = { ...message };
+                        if (logMessage.delta) {
+                            logMessage.delta = `[${logMessage.delta.length} chars]`;
+                        }
+                        if (logMessage.audio) {
+                            logMessage.audio = `[${logMessage.audio.length} chars]`;
+                        }
+                        log('receive', `Message type: ${message.type}`, logMessage);
+
+                        // Handle different message types
+                        switch (message.type) {
+                            case 'session.created':
+                            case 'session.updated':
+                                log('system', 'Session ready', { id: message.session?.id });
+                                break;
+
+                            case 'response.audio.delta':
+                                if (message.delta) {
+                                    playAudio(message.delta);
+                                }
+                                break;
+
+                            case 'response.audio.done':
+                                log('system', 'Audio response complete');
+                                break;
+
+                            case 'conversation.item.created':
+                                log('system', 'Conversation item created', {
+                                    id: message.item?.id,
+                                    type: message.item?.type
+                                });
+                                break;
+
+                            case 'input_audio_buffer.speech_started':
+                                log('system', 'Speech detected');
+                                break;
+
+                            case 'input_audio_buffer.speech_stopped':
+                                log('system', 'Speech ended');
+                                break;
+
+                            case 'response.done':
+                                log('system', 'Response complete');
+                                break;
+
+                            case 'error':
+                                log('error', 'Server error', message.error);
+                                break;
+                        }
+                    } catch (error) {
+                        log('error', 'Failed to parse message', error.message);
+                    }
+                };
+
+                websocket.onerror = (error) => {
+                    log('error', 'WebSocket error', error.message || 'Connection error');
+                };
+
+                websocket.onclose = (event) => {
+                    updateStatus('disconnected');
+                    log('system', 'WebSocket disconnected', {
+                        code: event.code,
+                        reason: event.reason || 'Connection closed'
+                    });
+                    stopSession();
+                };
+
+            } catch (error) {
+                log('error', 'Failed to start session', error.message);
+                updateStatus('disconnected');
+            }
+        }
+
+        // Stop session
+        function stopSession() {
+            if (websocket) {
+                websocket.close();
+                websocket = null;
+            }
+
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+
+            if (audioContext) {
+                audioContext.close();
+                audioContext = null;
+            }
+
+            analyserNode = null;
+            audioQueue = [];
+            isPlaying = false;
+
+            updateStatus('disconnected');
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+
+            log('system', 'Session stopped');
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startSession);
+        stopBtn.addEventListener('click', stopSession);
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            stopSession();
+        });
+    </script>
+</body>
+</html>

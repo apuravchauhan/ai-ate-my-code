@@ -1,0 +1,34 @@
+{
+  "name": "activity-tracker-app",
+  "version": "1.0.0",
+  "description": "Minimal project showcases acceptable coding standards and various design patterns",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "build:prod": "tsc -p tsconfig.prod.json",
+    "start": "node dist/scripts/demo-script.js",
+    "dev": "tsx src/scripts/demo-script.ts",
+    "test": "npm run build && vitest run",
+    "test:watch": "npm run build && vitest",
+    "migrate": "tsx src/scripts/migrate-script.ts"
+  },
+  "keywords": [],
+  "author": "Apurav Chauhan",
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "dotenv": "^16.4.7",
+    "kysely": "^0.27.4",
+    "pdfkit": "^0.15.0",
+    "ulid": "^2.3.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.10.2",
+    "@types/pdfkit": "^0.13.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

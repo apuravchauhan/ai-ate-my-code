@@ -1,0 +1,40 @@
+{
+  "name": "resumable-realtime-app",
+  "version": "1.0.0",
+  "description": "Resumable realtime application with WebSocket and voice support",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "build:prod": "tsc -p tsconfig.prod.json",
+    "start": "node dist/scripts/server-script.js",
+    "dev": "tsx src/scripts/server-script.ts",
+    "test": "npm run build && vitest run",
+    "test:watch": "npm run build && vitest",
+    "migrate": "tsx src/scripts/migrate-script.ts"
+  },
+  "keywords": [
+    "realtime",
+    "websocket",
+    "voice",
+    "resumable"
+  ],
+  "author": "Apurav Chauhan",
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "dotenv": "^16.4.7",
+    "kysely": "^0.27.5",
+    "ulid": "^2.3.0",
+    "ws": "^8.14.2"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.10.7",
+    "@types/ws": "^8.5.14",
+    "audio-decode": "^2.2.2",
+    "tsx": "^4.21.0",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "openai-realtime-proxy",
+  "version": "1.0.0",
+  "description": "WebSocket proxy server for OpenAI Realtime API",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test:db": "node database/example.js",
+    "init:db": "node -e \"require('./database/db').getDatabase(); console.log('Database initialized successfully');\"",
+    "optimize:db": "node -e \"const db = require('./database/db').getDatabase(); db.optimize(); db.close();\"",
+    "backup:db": "node -e \"const db = require('./database/db').getDatabase(); db.backup('./data/sessions_' + Date.now() + '.db'); db.close();\"",
+    "stats:db": "node -e \"const db = require('./database/db').getDatabase(); console.log(JSON.stringify(db.getStats(), null, 2)); db.close();\"",
+    "cleanup:db": "node -e \"const db = require('./database/db').getDatabase(); const deleted = db.cleanupOldSessions(30); console.log('Deleted ' + deleted + ' old sessions'); db.close();\""
+  },
+  "keywords": [
+    "websocket",
+    "openai",
+    "realtime",
+    "proxy"
+  ],
+  "author": "Apurav Chauhan",
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.18.0",
+    "better-sqlite3": "^11.8.1",
+    "dotenv": "^16.4.7"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenAI Realtime WebSocket Test Client</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 0;
+            min-height: 600px;
+        }
+
+        .control-panel {
+            background: #f8f9fa;
+            padding: 30px;
+            border-right: 1px solid #e9ecef;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .status-disconnected {
+            background: #fee;
+            color: #c00;
+        }
+
+        .status-connecting {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-connected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .session-info {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+            margin-bottom: 15px;
+        }
+
+        .session-info label {
+            display: block;
+            font-size: 12px;
+            color: #6c757d;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .session-info .value {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            color: #212529;
+            word-break: break-all;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 8px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #5a6268;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #218838;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #c82333;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .mic-button {
+            position: relative;
+            height: 80px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            gap: 10px;
+        }
+
+        .mic-indicator {
+            width: 12px;
+            height: 12px;
+            background: #fff;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .mic-indicator.recording {
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .conversation-panel {
+            display: flex;
+            flex-direction: column;
+            height: 600px;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+            background: white;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .message-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .message-user .message-icon {
+            background: #667eea;
+        }
+
+        .message-assistant .message-icon {
+            background: #28a745;
+        }
+
+        .message-system .message-icon {
+            background: #6c757d;
+        }
+
+        .message-error .message-icon {
+            background: #dc3545;
+        }
+
+        .message-label {
+            font-weight: 600;
+            font-size: 14px;
+            color: #495057;
+        }
+
+        .message-time {
+            font-size: 12px;
+            color: #6c757d;
+            margin-left: auto;
+        }
+
+        .message-content {
+            margin-left: 42px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .message-user .message-content {
+            background: #e7f3ff;
+            color: #004085;
+        }
+
+        .message-assistant .message-content {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .message-system .message-content {
+            background: #e2e3e5;
+            color: #383d41;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .message-error .message-content {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .audio-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 16px;
+            background: #fff3cd;
+            border-radius: 8px;
+            margin-left: 42px;
+            margin-top: 8px;
+        }
+
+        .audio-bar {
+            width: 3px;
+            height: 20px;
+            background: #856404;
+            border-radius: 2px;
+            animation: audioWave 1s ease-in-out infinite;
+        }
+
+        .audio-bar:nth-child(2) { animation-delay: 0.1s; }
+        .audio-bar:nth-child(3) { animation-delay: 0.2s; }
+        .audio-bar:nth-child(4) { animation-delay: 0.3s; }
+        .audio-bar:nth-child(5) { animation-delay: 0.4s; }
+
+        @keyframes audioWave {
+            0%, 100% { height: 20px; }
+            50% { height: 10px; }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-state-text {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .empty-state-subtext {
+            font-size: 14px;
+            opacity: 0.7;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #667eea;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 4px;
+        }
+
+        .server-config {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+            margin-bottom: 15px;
+        }
+
+        .server-url {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #212529;
+            word-break: break-all;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 8px;
+            line-height: 1.4;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>OpenAI Realtime WebSocket Test Client</h1>
+            <p>Voice-enabled test interface with auto-resumable sessions</p>
+        </div>
+
+        <div class="main-content">
+            <div class="control-panel">
+                <div class="section">
+                    <div class="section-title">Connection Status</div>
+                    <div id="statusBadge" class="status-badge status-disconnected">Disconnected</div>
+
+                    <div class="session-info">
+                        <label>Session ID</label>
+                        <div id="currentSessionId" class="value">Not connected</div>
+                    </div>
+
+                    <div class="stats">
+                        <div class="stat-item">
+                            <span id="messageCount" class="stat-value">0</span>
+                            <span class="stat-label">Messages</span>
+                        </div>
+                        <div class="stat-item">
+                            <span id="audioChunks" class="stat-value">0</span>
+                            <span class="stat-label">Audio Chunks</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">Server Configuration</div>
+                    <div class="server-config">
+                        <label style="display: block; font-size: 12px; color: #6c757d; margin-bottom: 5px; font-weight: 600;">WebSocket URL</label>
+                        <div class="server-url" id="serverUrl">ws://localhost:8080</div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">New Session</div>
+                    <button id="startBtn" class="btn-primary">Start New Session</button>
+                    <p class="help-text">Creates a new session with auto-generated ID or resumes existing session from localStorage</p>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">Resume Session</div>
+                    <div class="input-group">
+                        <label>Session ID</label>
+                        <input type="text" id="resumeSessionId" placeholder="Enter existing session ID">
+                    </div>
+                    <button id="resumeBtn" class="btn-secondary">Resume Session</button>
+                    <p class="help-text">Connect with an existing session ID to continue previous conversation</p>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">Voice Controls</div>
+                    <button id="micBtn" class="btn-success mic-button" disabled>
+                        <span class="mic-indicator"></span>
+                        <span>Start Recording</span>
+                    </button>
+                    <button id="disconnectBtn" class="btn-danger" disabled>Disconnect</button>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">Actions</div>
+                    <button id="clearBtn" class="btn-secondary">Clear Messages</button>
+                </div>
+            </div>
+
+            <div class="conversation-panel">
+                <div id="messagesContainer" class="messages-container">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🎙️</div>
+                        <div class="empty-state-text">No active session</div>
+                        <div class="empty-state-subtext">Start a new session or resume an existing one to begin</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class RealtimeWebSocketClient {
+            constructor() {
+                this.ws = null;
+                this.sessionId = null;
+                this.audioContext = null;
+                this.mediaStream = null;
+                this.audioWorkletNode = null;
+                this.isRecording = false;
+                this.messageCount = 0;
+                this.audioChunkCount = 0;
+                this.audioQueue = [];
+                this.isPlayingAudio = false;
+
+                this.initializeUI();
+                this.loadSessionFromStorage();
+            }
+
+            initializeUI() {
+                // Button handlers
+                document.getElementById('startBtn').addEventListener('click', () => this.startNewSession());
+                document.getElementById('resumeBtn').addEventListener('click', () => this.resumeSession());
+                document.getElementById('disconnectBtn').addEventListener('click', () => this.disconnect());
+                document.getElementById('micBtn').addEventListener('click', () => this.toggleRecording());
+                document.getElementById('clearBtn').addEventListener('click', () => this.clearMessages());
+            }
+
+            loadSessionFromStorage() {
+                const storedSessionId = localStorage.getItem('realtimeSessionId');
+                if (storedSessionId) {
+                    document.getElementById('resumeSessionId').value = storedSessionId;
+                    this.addMessage('system', `Found stored session: ${storedSessionId}`);
+                }
+            }
+
+            generateSessionId() {
+                return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            }
+
+            async startNewSession() {
+                const storedSessionId = localStorage.getItem('realtimeSessionId');
+                if (storedSessionId) {
+                    this.addMessage('system', `Resuming stored session: ${storedSessionId}`);
+                    this.sessionId = storedSessionId;
+                } else {
+                    this.sessionId = this.generateSessionId();
+                    localStorage.setItem('realtimeSessionId', this.sessionId);
+                    this.addMessage('system', `Created new session: ${this.sessionId}`);
+                }
+
+                await this.connect();
+            }
+
+            async resumeSession() {
+                const sessionId = document.getElementById('resumeSessionId').value.trim();
+                if (!sessionId) {
+                    this.addMessage('error', 'Please enter a session ID');
+                    return;
+                }
+
+                this.sessionId = sessionId;
+                localStorage.setItem('realtimeSessionId', this.sessionId);
+                this.addMessage('system', `Resuming session: ${sessionId}`);
+                await this.connect();
+            }
+
+            async connect() {
+                if (this.ws) {
+                    this.addMessage('error', 'Already connected');
+                    return;
+                }
+
+                this.updateStatus('connecting');
+                this.addMessage('system', `Connecting to ws://localhost:8080?sessionId=${this.sessionId}`);
+
+                try {
+                    this.ws = new WebSocket(`ws://localhost:8080?sessionId=${this.sessionId}`);
+
+                    this.ws.onopen = () => this.onWebSocketOpen();
+                    this.ws.onmessage = (event) => this.onWebSocketMessage(event);
+                    this.ws.onerror = (error) => this.onWebSocketError(error);
+                    this.ws.onclose = () => this.onWebSocketClose();
+                } catch (error) {
+                    this.addMessage('error', `Connection failed: ${error.message}`);
+                    this.updateStatus('disconnected');
+                }
+            }
+
+            onWebSocketOpen() {
+                this.updateStatus('connected');
+                this.addMessage('system', 'Connected to WebSocket server');
+                document.getElementById('currentSessionId').textContent = this.sessionId;
+                document.getElementById('micBtn').disabled = false;
+                document.getElementById('disconnectBtn').disabled = false;
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('resumeBtn').disabled = true;
+
+                // Send session.create event to initialize OpenAI Realtime session
+                this.sendMessage({
+                    type: 'session.update',
+                    session: {
+                        modalities: ['text', 'audio'],
+                        instructions: 'You are a helpful assistant. Be conversational and friendly.',
+                        voice: 'alloy',
+                        input_audio_format: 'pcm16',
+                        output_audio_format: 'pcm16',
+                        input_audio_transcription: {
+                            model: 'whisper-1'
+                        },
+                        turn_detection: {
+                            type: 'server_vad',
+                            threshold: 0.5,
+                            prefix_padding_ms: 300,
+                            silence_duration_ms: 500
+                        }
+                    }
+                });
+            }
+
+            onWebSocketMessage(event) {
+                this.messageCount++;
+                document.getElementById('messageCount').textContent = this.messageCount;
+
+                try {
+                    const message = JSON.parse(event.data);
+                    this.handleRealtimeEvent(message);
+                } catch (error) {
+                    this.addMessage('error', `Failed to parse message: ${error.message}`);
+                }
+            }
+
+            handleRealtimeEvent(event) {
+                console.log('Received event:', event);
+
+                switch (event.type) {
+                    case 'session.created':
+                    case 'session.updated':
+                        this.addMessage('system', `Session ${event.type.split('.')[1]}: ${event.session?.id || 'N/A'}`);
+                        break;
+
+                    case 'conversation.item.created':
+                        if (event.item?.type === 'message') {
+                            this.addMessage('system', `Message created: ${event.item.id}`);
+                        }
+                        break;
+
+                    case 'response.audio_transcript.delta':
+                        this.updateOrCreateTranscript('assistant', event.delta, event.response_id);
+                        break;
+
+                    case 'response.audio_transcript.done':
+                        this.finalizeTranscript('assistant', event.transcript, event.response_id);
+                        break;
+
+                    case 'conversation.item.input_audio_transcription.completed':
+                        this.addMessage('user', event.transcript);
+                        break;
+
+                    case 'response.audio.delta':
+                        this.handleAudioDelta(event.delta);
+                        break;
+
+                    case 'response.audio.done':
+                        this.addMessage('system', 'Audio response completed');
+                        break;
+
+                    case 'response.done':
+                        this.addMessage('system', `Response completed: ${event.response?.id || 'N/A'}`);
+                        break;
+
+                    case 'error':
+                        this.addMessage('error', `Error: ${event.error?.message || 'Unknown error'}`);
+                        break;
+
+                    case 'input_audio_buffer.speech_started':
+                        this.addMessage('system', 'Speech detected');
+                        break;
+
+                    case 'input_audio_buffer.speech_stopped':
+                        this.addMessage('system', 'Speech stopped');
+                        break;
+
+                    default:
+                        this.addMessage('system', `Event: ${event.type}`);
+                }
+            }
+
+            handleAudioDelta(audioData) {
+                this.audioChunkCount++;
+                document.getElementById('audioChunks').textContent = this.audioChunkCount;
+
+                // Queue audio for playback
+                this.audioQueue.push(audioData);
+                if (!this.isPlayingAudio) {
+                    this.playAudioQueue();
+                }
+            }
+
+            async playAudioQueue() {
+                if (this.audioQueue.length === 0) {
+                    this.isPlayingAudio = false;
+                    return;
+                }
+
+                this.isPlayingAudio = true;
+
+                // Initialize audio context if needed
+                if (!this.audioContext) {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+
+                const audioData = this.audioQueue.shift();
+
+                try {
+                    // Decode base64 to PCM16
+                    const binaryString = atob(audioData);
+                    const bytes = new Uint8Array(binaryString.length);
+                    for (let i = 0; i < binaryString.length; i++) {
+                        bytes[i] = binaryString.charCodeAt(i);
+                    }
+
+                    // Convert PCM16 to Float32
+                    const int16Array = new Int16Array(bytes.buffer);
+                    const float32Array = new Float32Array(int16Array.length);
+                    for (let i = 0; i < int16Array.length; i++) {
+                        float32Array[i] = int16Array[i] / 32768.0;
+                    }
+
+                    // Create audio buffer
+                    const audioBuffer = this.audioContext.createBuffer(1, float32Array.length, 24000);
+                    audioBuffer.getChannelData(0).set(float32Array);
+
+                    // Play audio
+                    const source = this.audioContext.createBufferSource();
+                    source.buffer = audioBuffer;
+                    source.connect(this.audioContext.destination);
+                    source.onended = () => this.playAudioQueue();
+                    source.start();
+                } catch (error) {
+                    console.error('Error playing audio:', error);
+                    this.playAudioQueue(); // Continue with next chunk
+                }
+            }
+
+            updateOrCreateTranscript(type, delta, responseId) {
+                const existingMessage = document.querySelector(`[data-response-id="${responseId}"]`);
+                if (existingMessage) {
+                    const content = existingMessage.querySelector('.message-content');
+                    content.textContent += delta;
+                } else {
+                    const messageDiv = this.createMessageElement(type, delta);
+                    messageDiv.dataset.responseId = responseId;
+                    document.getElementById('messagesContainer').appendChild(messageDiv);
+                    this.scrollToBottom();
+                }
+            }
+
+            finalizeTranscript(type, transcript, responseId) {
+                const existingMessage = document.querySelector(`[data-response-id="${responseId}"]`);
+                if (existingMessage) {
+                    const content = existingMessage.querySelector('.message-content');
+                    content.textContent = transcript;
+                } else {
+                    this.addMessage(type, transcript);
+                }
+            }
+
+            async toggleRecording() {
+                if (this.isRecording) {
+                    await this.stopRecording();
+                } else {
+                    await this.startRecording();
+                }
+            }
+
+            async startRecording() {
+                try {
+                    this.mediaStream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            channelCount: 1,
+                            sampleRate: 24000,
+                            echoCancellation: true,
+                            noiseSuppression: true
+                        }
+                    });
+
+                    if (!this.audioContext) {
+                        this.audioContext = new (window.AudioContext || window.webkitAudioContext)({
+                            sampleRate: 24000
+                        });
+                    }
+
+                    const source = this.audioContext.createMediaStreamSource(this.mediaStream);
+                    const processor = this.audioContext.createScriptProcessor(4096, 1, 1);
+
+                    processor.onaudioprocess = (e) => {
+                        if (this.isRecording && this.ws && this.ws.readyState === WebSocket.OPEN) {
+                            const inputData = e.inputBuffer.getChannelData(0);
+                            const pcm16 = this.floatTo16BitPCM(inputData);
+                            const base64Audio = this.arrayBufferToBase64(pcm16);
+
+                            this.sendMessage({
+                                type: 'input_audio_buffer.append',
+                                audio: base64Audio
+                            });
+                        }
+                    };
+
+                    source.connect(processor);
+                    processor.connect(this.audioContext.destination);
+
+                    this.audioWorkletNode = processor;
+                    this.isRecording = true;
+
+                    document.getElementById('micBtn').classList.remove('btn-success');
+                    document.getElementById('micBtn').classList.add('btn-danger');
+                    document.getElementById('micBtn').innerHTML = '<span class="mic-indicator recording"></span><span>Stop Recording</span>';
+
+                    this.addMessage('system', 'Recording started');
+                } catch (error) {
+                    this.addMessage('error', `Failed to start recording: ${error.message}`);
+                }
+            }
+
+            async stopRecording() {
+                this.isRecording = false;
+
+                if (this.audioWorkletNode) {
+                    this.audioWorkletNode.disconnect();
+                    this.audioWorkletNode = null;
+                }
+
+                if (this.mediaStream) {
+                    this.mediaStream.getTracks().forEach(track => track.stop());
+                    this.mediaStream = null;
+                }
+
+                document.getElementById('micBtn').classList.remove('btn-danger');
+                document.getElementById('micBtn').classList.add('btn-success');
+                document.getElementById('micBtn').innerHTML = '<span class="mic-indicator"></span><span>Start Recording</span>';
+
+                // Commit audio buffer
+                this.sendMessage({
+                    type: 'input_audio_buffer.commit'
+                });
+
+                // Request response generation
+                this.sendMessage({
+                    type: 'response.create'
+                });
+
+                this.addMessage('system', 'Recording stopped');
+            }
+
+            floatTo16BitPCM(float32Array) {
+                const int16Array = new Int16Array(float32Array.length);
+                for (let i = 0; i < float32Array.length; i++) {
+                    const s = Math.max(-1, Math.min(1, float32Array[i]));
+                    int16Array[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                }
+                return int16Array.buffer;
+            }
+
+            arrayBufferToBase64(buffer) {
+                const bytes = new Uint8Array(buffer);
+                let binary = '';
+                for (let i = 0; i < bytes.length; i++) {
+                    binary += String.fromCharCode(bytes[i]);
+                }
+                return btoa(binary);
+            }
+
+            sendMessage(message) {
+                if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                    this.ws.send(JSON.stringify(message));
+                }
+            }
+
+            onWebSocketError(error) {
+                this.addMessage('error', `WebSocket error: ${error.message || 'Connection failed'}`);
+                console.error('WebSocket error:', error);
+            }
+
+            onWebSocketClose() {
+                this.updateStatus('disconnected');
+                this.addMessage('system', 'Disconnected from server');
+                this.cleanup();
+            }
+
+            disconnect() {
+                if (this.ws) {
+                    this.ws.close();
+                }
+                this.cleanup();
+            }
+
+            cleanup() {
+                if (this.isRecording) {
+                    this.stopRecording();
+                }
+
+                this.ws = null;
+                document.getElementById('currentSessionId').textContent = 'Not connected';
+                document.getElementById('micBtn').disabled = true;
+                document.getElementById('disconnectBtn').disabled = true;
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('resumeBtn').disabled = false;
+            }
+
+            updateStatus(status) {
+                const badge = document.getElementById('statusBadge');
+                badge.className = 'status-badge status-' + status;
+                badge.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+            }
+
+            addMessage(type, content) {
+                const messagesContainer = document.getElementById('messagesContainer');
+
+                // Remove empty state if it exists
+                const emptyState = messagesContainer.querySelector('.empty-state');
+                if (emptyState) {
+                    emptyState.remove();
+                }
+
+                const messageDiv = this.createMessageElement(type, content);
+                messagesContainer.appendChild(messageDiv);
+                this.scrollToBottom();
+            }
+
+            createMessageElement(type, content) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message message-${type}`;
+
+                const icons = {
+                    user: '👤',
+                    assistant: '🤖',
+                    system: '⚙️',
+                    error: '❌'
+                };
+
+                const labels = {
+                    user: 'You',
+                    assistant: 'Assistant',
+                    system: 'System',
+                    error: 'Error'
+                };
+
+                const now = new Date();
+                const timeString = now.toLocaleTimeString();
+
+                messageDiv.innerHTML = `
+                    <div class="message-header">
+                        <div class="message-icon">${icons[type]}</div>
+                        <div class="message-label">${labels[type]}</div>
+                        <div class="message-time">${timeString}</div>
+                    </div>
+                    <div class="message-content">${this.escapeHtml(content)}</div>
+                `;
+
+                return messageDiv;
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            scrollToBottom() {
+                const container = document.getElementById('messagesContainer');
+                container.scrollTop = container.scrollHeight;
+            }
+
+            clearMessages() {
+                const messagesContainer = document.getElementById('messagesContainer');
+                messagesContainer.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">💬</div>
+                        <div class="empty-state-text">Messages cleared</div>
+                        <div class="empty-state-subtext">Continue your conversation</div>
+                    </div>
+                `;
+                this.messageCount = 0;
+                this.audioChunkCount = 0;
+                document.getElementById('messageCount').textContent = '0';
+                document.getElementById('audioChunks').textContent = '0';
+            }
+        }
+
+        // Initialize client
+        const client = new RealtimeWebSocketClient();
+    </script>
+</body>
+</html>

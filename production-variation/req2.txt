@@ -1,0 +1,47 @@
+OBJECTIVE
+We have a Realtime WebSocket proxy for OpenAI Realtime API with conversation persistence across same sessions.
+In this session, we will add the logic to load existing conversation whenever a new OpenAi Realtime session connection
+is established.
+
+
+CODING STYLE AND DESIGN PATTERNS:
+1. Read the full "base-template" folder to understand how to code and what design patterns to follow.
+2. Read the full "base-template/Coding-Guide.md" and understand it
+3. Understand the existing project where we will work "resumable-realtime-app"
+
+DOMAIN/ DEPENDENCY KNOWLEDGE:
+1. THe project needs OpenAi Realtime specs. Any code/spec should be refered from the implementation inside "oai-ws".
+2. If something is not found in "oai-ws", ask me before implementing.
+
+CORE WORKFLOW:
+A. READ EXISTING CONVERSATION
+1. In Websocketserver [WSS] - handleUpgrade - calls the ConversationService [CS] new method loadConversation(sessionId)
+Move new Orchestrator[O] object creation from handleConnection to handleUpgrade for early init. [O] constructor will take the convHistory[cH] string
+as well.
+2. WorkerService[WS] now has a new Worktype LOAD_CONVERSATION and internally uses the same pending tasks approach to manage the promises/responses
+3. COnv..Proces..Service[CPS]/Repo now have loadConv method taking sessionId and return concatated records [col conv in conversation table] for the past 30minutes.
+4. WorkProcessingService [WPS] also modifies enqueTask and process methods to account for task type 
+
+B: CONVERSATION INJECTION FLOW
+1. In [O]'s onMessage, before we extractEvnet, also check if event.type is 'session.created' using indexOF and no JSON parsing the full event,
+then inject the history [cH] and send it using conversation.item.create to voiceConnection reference object.
+Refer this approach in tests inside "oai-ws"
+
+C: UPDATE CONV WRITE FLOW
+1. Change [O]'s logic to avoid doing JSON.parse on conv events. Simply use indexof on even payload to identify the necessary event type
+and save the full event body in  this.addToBuffer({
+        type: ConversationEventType.AGENT_TRANSCRIPT,
+        payload: full body,
+        timestamp: new Date().toISOString()
+      });
+Reasoning: SInce its realtime conversation and latency needs to be kept minimal. WS comm is a hot path and no parsing/CPU operations is needed.
+Move the parsing in [CPS-OAI]
+
+CORE TESTCASES:
+1. SEND_AUDIO_RECEIVE_RESPONSE - send test audio like "oai-ws" project via [WS] and receive mesages via [WS]
+2. SAVE_CONV_LOG - should save conv log for test audio in DB for session - It already exists but should work with new changes
+3. LOAD_EXISTING_CONV - on reconnect an existing sessionID which had history, now conv.item added event should have fired. Refer oai-ws sample test for this.
+
+DELIVERABLE:
+1. Share a condensed plan in bullet points sharing your understanding.
+2. Once the plan is approved, use multiple parallel agents to code this new app named "resumable-realtime-app"

@@ -1,0 +1,7 @@
+export enum ConfigKeys {
+  OPENAI_API_KEY = 'OPENAI_API_KEY',
+  DB_PATH = 'DB_PATH',
+  MIGRATIONS_PATH = 'MIGRATIONS_PATH',
+  LOG_LEVEL = 'LOG_LEVEL',
+  WS_PORT = 'WS_PORT',
+}

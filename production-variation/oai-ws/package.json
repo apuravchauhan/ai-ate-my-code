@@ -1,0 +1,18 @@
+{
+  "name": "oai-realtime-ws",
+  "version": "1.0.0",
+  "description": "OpenAI Realtime WebSocket API Test",
+  "author": "Apurav Chauhan",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "benchmark": "node benchmark.js",
+    "test": "node test-wav.js"
+  },
+  "dependencies": {
+    "ws": "^8.14.2",
+    "dotenv": "^16.3.1",
+    "audio-decode": "^2.1.3"
+  }
+}

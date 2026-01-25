@@ -1,0 +1,67 @@
+The project
+
+I want to build a websocket project that will internally connect with OpenAI Realtime API 
+via websocket.
+The project's USP is that it will allow auto resumable sessions without user needing
+to save conversation history.
+
+I plan to have the following architecture
+
+The server will be a websocket server that receives the same messages in OpenAi format
+and pipes it forward to OpenAI and receives messages from OpenAI and forwards it to client.
+
+The user will initiate the websockt sessesion with a sessionId and application will first
+check if session already exists and then loads the session details for the user such that 
+conversation will continue. 
+
+For DB, I will use SQlite.
+The application should be written in Nodejs and should be able to effectively scale to
+1K connections/second
+
+Run parallel agents to complete the work. 
+
+Testing
+To test the application, Please create a simple HTML page with voice interface 
+where I will click on Start Session button that creates a ws connection with Server and am able to 
+talk to OpenAi realtime via my server
+
+Share the summary plan of how you will impkement first before creating the project?
+---
+IMPORTANT: Below are the Core guidelines to follow now before you share the plan
+I have created a sample base-template code repo that shows the production grade design patterns to follow for building this application.
+Read the file "Coding-Standards.md" present inside "base-template" folder to understand how you will code and structure it.
+Create a new project under a new folder "resumable-session-app"
+
+Below are the core services I see in this application:
+
+Classes:
+1. Server.ts -> Core WS processor which accepts connections and has onConnect, onMessage etc handlers
+2. OpenAI WS connection is represent by a class of type IVoiceConnection interface such that 2moro if i need to I can 
+implement a GeminiBased connection. So For openai you will wrap ws connection in class VoiceConnectionOpenAI.
+3. Servicefactory, Services and repos available will be for SessionService and conversationservice with 4 methods loadSession(id), saveSession(id,sessionobject) and 
+saveSessionConversation(id,jsonconversation) and loadSessionCOnversation(id)
+4. Orchestrator class that stiches the client ws and openaiwebsocket together
+
+Workflow
+1. Server gets new websocket reuqest via onConnect or some methods. It also creates servicefactory objecy. on connect 
+it receives the sessionid and uses sssionservice from factory to load the existing sessionobject. 
+2. Creates new Orchestrator object and maps a reference with client socket and passes a refernce of sessionservice to it and the loaded session if any.
+3. Orchestrator object takes the reference of client socket (cs), creates new IVoicConnection (openaisocket reference -os).
+4. The VoiceConnectionOpenAI takes the instance of orchestrator object reference which has websocket callbacks like onConnect, onMessage, onClose, onError
+such that any message that comes on VoiceConnection is passed on orchstrator.onMessage 
+5. When voiceconnection is successfullm it calls onconect of Orchestrator which immediately sends the session object available to voiceconnect to setup
+any previous conversation
+5. in Server when new messge arrives from client, it gets the reference of existing orchestrator object and passes the message to 
+orchestrator.receiveMessage which internally passes it to voiceconnection reference.send 
+Thats how pipeline should work
+6. On every message that comes in receiveMessage, orchestrator checks if its a conversation type and if yes uses session service
+to save it
+
+Share a condensed implmenetation plan like final classes u will make and methods signatures it will have  first before I approve the implementation.
+Leme know any questions you have .
+
+Testcases:
+1. Correctly save a session config  for session.update
+2. Correctly to retreive a previously generated session config
+3. Correctly append a conversation to existing session when no session config exists
+4. Correctly append a conversation if previously when sesion config exists
