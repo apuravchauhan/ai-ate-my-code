@@ -15,7 +15,7 @@ This repo captures the experiments behind the book **AI Ate My ~~Job~~ Code**—
 - The book PDF (added here for easy access)
 
 ## How to use this repo
-Start by reading the book, then follow along here as you go. Each section in the book maps to real artifacts and iterations in this repo, so you can see the raw inputs, outputs, and evolution as you read.
+Start by reading the [book](https://github.com/apuravchauhan/ai-ate-my-code/blob/main/AI-ATE-MY-CODE-ApuravChauhan.pdf), then follow along here as you go. Each section in the book maps to real artifacts and iterations in this repo, so you can see the raw inputs, outputs, and evolution as you read.
 
 ## What you should expect
 This is not a marketing repo. It’s a working log of how AI went from “cute demo” to “shipping real code.” It’s honest, messy in places, and focused on results.
