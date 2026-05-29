@@ -11,7 +11,7 @@
     "test": "node test-wav.js"
   },
   "dependencies": {
-    "ws": "^8.14.2",
+    "ws": "^8.20.1",
     "dotenv": "^16.3.1",
     "audio-decode": "^2.1.3"
   }
