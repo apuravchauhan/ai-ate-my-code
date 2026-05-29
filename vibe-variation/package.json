@@ -22,7 +22,7 @@
   "author": "Apurav Chauhan",
   "license": "MIT",
   "dependencies": {
-    "ws": "^8.18.0",
+    "ws": "^8.20.1",
     "better-sqlite3": "^11.8.1",
     "dotenv": "^16.4.7"
   },
